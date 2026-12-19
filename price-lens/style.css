@@ -44,3 +44,17 @@ section{margin-top:12px;padding:17px}select,input{border:1px solid #dae0ea;borde
 #closeLive{position:absolute;top:9px;right:9px;border-radius:50%;width:44px;color:white;background:#10162999;font-size:25px}
 .scanning #badge{top:14px;padding:8px 13px;background:#11182dcc;white-space:nowrap}
 .scanning #badge:before{content:'';display:inline-block;width:7px;height:7px;background:#65ffae;border-radius:50%;margin-right:7px}
+button.priceTag{pointer-events:auto;display:block;line-height:1.25}
+.priceTag.uncertain{background:#172036e8;color:white;font-weight:650;min-height:44px}
+.mirror{transform:scaleX(-1)}
+#flip{position:absolute;top:9px;left:9px;z-index:2;background:#10162999;border-radius:50%;width:44px;color:white;font:28px Arial}
+.scanning #actions{grid-template-columns:1.4fr 1fr;gap:8px}
+.scanning #actions #snap,.shareButton{background:#ffdf53;color:#161822;border:none;height:50px;font-size:16px;border-radius:16px}
+.scanning #actions #primary{font-size:14px;background:#20283c}
+.scanning #primary svg{display:none}
+.priceTag.joke{background:#ffdf53;color:#121a30;border:1px solid #ffe99c;text-align:center}
+.priceTag.joke strong{color:#121a30;font-size:19px}
+.sharePhoto{display:block;height:auto;max-height:53svh;object-fit:contain;border-radius:14px}
+article .shareButton,article a{display:flex;width:100%;align-items:center;justify-content:center;min-height:44px}
+article a{color:#244cd6}
+.scanning #badge{font-size:12px;max-width:calc(100% - 110px);padding-inline:8px;white-space:normal}

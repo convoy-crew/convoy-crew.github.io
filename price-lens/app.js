@@ -25,8 +25,8 @@ function home(message){
  document.body.classList.remove('done')
  preview.src=sample
  preview.alt='무선 헤드폰 예시'
- $('title').textContent='이 물건, 얼마일까?'
- $('sub').textContent=message||'카메라로 비추면 물건 위에 예상 중고가가 떠요.'
+ $('title').textContent='오늘 내 몸값은 얼마?'
+ $('sub').textContent=message||'친구는 랜덤 몸값, 물건은 예상 중고가!'
  $('badge').textContent='예시'
  for(const id of ['example','actions','badge','upload'])show(id,true)
  show('result',false)
@@ -34,15 +34,17 @@ function home(message){
  button('실시간 가격표 켜기')
  window.scrollTo(0,0)
 }
+let facing='environment'
 async function openCamera(){
  if(!navigator.mediaDevices?.getUserMedia||mode==='native')return $('capture').click()
  const id=++session
  mode='starting'
  button('카메라 연결 중…')
  try{
- const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})
+ const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280}},audio:false})
  if(session!==id)return stream.getTracks().forEach(t=>t.stop())
  videoEl.srcObject=stream
+ videoEl.classList.toggle('mirror',(stream.getVideoTracks()[0]?.getSettings?.().facingMode||facing)==='user')
  show('video',true)
  await videoEl.play()
  if(session!==id)return
@@ -183,7 +185,7 @@ function info(title,lines){
  ;[title,...lines].forEach((line,i)=>{const node=document.createElement(i?'p':'h2');node.textContent=line;article.append(node)})
  dialog.showModal()
 }
-$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['카메라로 컵, 휴대폰, 노트북, 의자 등을 비추면 최대 세 개까지 예상 가격표가 따라다녀요. 인식되지 않으면 사진으로 확인해 주세요.','모델명과 흠집은 자동으로 판별하지 않아요. 품목별 임의 기준가에 상태를 반영한 참고용 추정치이며 실거래가와 다를 수 있어요.','구매가 입력 시 사용감 많음은 12~28%, 보통은 30~55%, 거의 새것은 60~80%를 적용해요.','다시 스캔할 때 품목과 가격 기록만 이 브라우저에 최대 10건 남아요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
+$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['카메라로 컵, 휴대폰, 노트북, 의자 등을 비추면 최대 세 개까지 예상 가격표가 따라다녀요. 사람의 몸값과 한 줄 평은 외모와 무관하게 무작위로 나와요. 사람 가격표를 누르면 다시 뽑을 수 있어요. 리모컨과 스마트폰은 두 모델로 확인해요. 품목 확인이나 가격표를 누르면 직접 수정할 수 있어요.','모델명과 흠집은 자동으로 판별하지 않아요. 품목별 임의 기준가에 상태를 반영한 참고용 추정치이며 실거래가와 다를 수 있어요.','구매가 입력 시 사용감 많음은 12~28%, 보통은 30~55%, 거의 새것은 60~80%를 적용해요.','다시 스캔할 때 품목과 가격 기록만 이 브라우저에 최대 10건 남아요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
 $('historyBtn').onclick=()=>{const rows=historyList();info('최근 기록',rows.length?rows:['아직 기록이 없어요. 가격 확인 후 다시 스캔을 누르면 여기에 남아요.'])}
 primary.onclick=()=>{
  if(mode==='done'){save();home();return}
@@ -219,6 +221,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 
 // Live detection uses the same "보통" ranges as the photo estimator.
 const liveNames={
+ person:'사람',
  bicycle:'자전거',backpack:'백팩',umbrella:'우산',handbag:'핸드백',suitcase:'여행 가방',
  'sports ball':'공',skateboard:'스케이트보드','tennis racket':'테니스 라켓',
  bottle:'물병','wine glass':'와인잔',cup:'머그컵',bowl:'그릇',chair:'의자',couch:'소파',
@@ -261,14 +264,16 @@ function confirmObjects(found,w,h,zoom,now){
   const matches=evidence.map(f=>f.frame.find(o=>o.key===d.key&&(overlap(o,d)>.3||
     (Math.hypot(o.x-d.x,o.y-d.y)<.105&&Math.min(o.w,d.w)>.55*Math.max(o.w,d.w))))).filter(Boolean)
   const peak=Math.max(...matches.map(o=>o.score))
-  if(d.key==='remote'){
+  if(d.key==='person'){
+   if(matches.length<2||peak<.56)continue
+  }else if(d.key==='remote'){
    // A single confident remote prediction must not eclipse a phone, mouse or keyboard.
    if(matches.length<3||peak<.62||!matches.some(o=>o.zoom!==zoom&&o.score>=.42))continue
    if(evidence.slice(-3).some(f=>f.frame.some(o=>['cell phone','mouse','keyboard'].includes(o.key)&&overlap(o,d)>.32&&o.score>.37)))continue
   }else if(peak<.38||matches.length<(peak>=.5?2:3))continue
   accepted.push({categories:[{categoryName:d.key,score:d.score}],boundingBox:{originX:(d.x-d.w/2)*w,originY:(d.y-d.h/2)*h,width:d.w*w,height:d.h*h}})
  }
- return accepted
+ return accepted.sort((a,b)=>Number(b.categories[0].categoryName==="person")-Number(a.categories[0].categoryName==="person"))
 }
 function endTracking(){
  evidence=[]
@@ -277,19 +282,116 @@ function endTracking(){
  $('tracks').replaceChildren()
  document.body.classList.remove('scanning')
  show('closeLive',false)
+ show('snap',false)
+ show('flip',false)
 }
 $('closeLive').onclick=()=>home()
+// Do not price lookalike handheld objects using a detector label alone.
+const sensitive=new Map([['리모컨',761],['스마트폰',487]])
+let checking=false
+function paintTag(t){
+ const label=t.manual||(!sensitive.has(t.name)||t.verified?t.name:null)
+ if(t.label===label)return
+ t.label=label
+ t.node.classList.toggle('uncertain',!label)
+ t.node.replaceChildren()
+ if(!label){
+  t.node.textContent='품목 확인 ›'
+  return
+ }
+ if(label==='사람'){
+  const amount=document.createElement('strong')
+  t.joke??=pickJoke()
+  t.node.classList.add('joke')
+  amount.textContent=t.joke[0]
+  t.node.append(t.joke[1],amount)
+  t.node.setAttribute('aria-label',t.joke.join(' ')+' · 다시 뽑기')
+  return
+ }
+ const [,low,high]=catalog.find(row=>row[0]===label)
+ const value=document.createElement('strong')
+ value.textContent=fmt(low*1000)+' ~ '+fmt(high*1000)+'원'
+ t.node.append(label,value)
+}
+function correctTag(t){
+ if(dialog.open||!tracks.includes(t))return
+ const article=dialog.querySelector('article')
+ const heading=document.createElement('h2')
+ heading.textContent='어떤 물건인가요?'
+ const text=document.createElement('p')
+ text.textContent='지금 추적 중인 물건에만 적용돼요.'
+ const select=document.createElement('select')
+ select.setAttribute('aria-label','물건 종류')
+ select.add(new Option('품목 선택',''))
+ for(const [name,low] of catalog)if(low)select.add(new Option(name,name))
+ select.value=t.manual||''
+ select.onchange=()=>{
+  if(!select.value)return
+  if(tracks.includes(t)){
+   t.manual=select.value
+   paintTag(t)
+  }
+  dialog.close()
+ }
+ article.replaceChildren(heading,text,select)
+ dialog.showModal()
+}
 function newTag(name){
- const [,low,high]=catalog.find(row=>row[0]===name)
- const node=document.createElement('div')
+ const node=document.createElement('button')
  node.className='priceTag'
  const dot=document.createElement('span')
  dot.className='anchor'
- const value=document.createElement('strong')
- node.append(name,value)
- value.textContent=fmt(low*1000)+' ~ '+fmt(high*1000)+'원'
  $('tracks').append(dot,node)
- return {node,dot,name,hits:0}
+ const t={node,dot,name,hits:0,votes:0,checked:-Infinity}
+ node.onclick=()=>{
+  if(name!=='사람')return correctTag(t)
+  t.joke=pickJoke(t.joke)
+  t.label=null
+  paintTag(t)
+ }
+ paintTag(t)
+ return t
+}
+async function verifyHandheld(frame,now){
+ if(checking)return
+ const t=tracks.filter(t=>t.last===now&&!t.manual&&sensitive.has(t.name)&&
+  now-t.checked>(t.verified?800:t.votes?170:450)).sort((a,b)=>a.checked-b.checked)[0]
+ if(!t)return
+ t.checked=now
+ const {box:b}=t
+ if(Math.min(b.width,b.height)<26||Math.max(b.width,b.height)<58){
+  t.votes=0;t.verified=false;paintTag(t);return
+ }
+ const c=document.createElement('canvas')
+ c.width=c.height=224
+ const ctx=c.getContext('2d',{alpha:false})
+ const side=Math.max(b.width,b.height)*1.12
+ ctx.fillStyle='#888'
+ ctx.fillRect(0,0,224,224)
+ ctx.drawImage(frame,b.originX+(b.width-side)/2,b.originY+(b.height-side)/2,side,side,0,0,224,224)
+ checking=true
+ const id=session,x=t.x,y=t.y
+ let agrees=false
+ try{
+  const {model}=await load()
+  if(id!==session||!tracks.includes(t))return
+  agrees=tf.tidy(()=>{
+   const scores=model.predict(inputTensor(c))[0].dataSync()
+   const i=sensitive.get(t.name)
+   // ImageNet splits hand-held devices between cellphone, handheld computer and iPod.
+   const best=Math.max(...scores)
+   if(i===487&&scores[487]>=.08&&scores[487]+scores[590]+scores[605]>=.55&&
+      Math.max(scores[487],scores[590],scores[605])===best)return true
+   return scores[i]>=.25&&scores[i]===best
+  })
+ }catch{
+  // A missing secondary model must never count as confirmation.
+  t.checked=performance.now()+5000
+ }finally{checking=false}
+ if(id!==session||!tracks.includes(t)||t.manual||Math.hypot(t.x-x,t.y-y)>.14||performance.now()-now>850)return
+ t.votes=agrees?t.votes+1:0
+ t.verified=t.votes>=2
+ paintTag(t)
 }
 function positionTags(found,w,h,now){
  const remaining=new Set(tracks),next=[]
@@ -299,12 +401,13 @@ function positionTags(found,w,h,now){
   const x=clamp((b.originX+b.width/2)/w,0,1),y=clamp((b.originY+b.height/2)/h,0,1)
   const distance=t=>Math.hypot(t.x-x,t.y-y)
   if(next.some(t=>t.name===name&&distance(t)<.08))continue
-  const old=[...remaining].filter(t=>t.name===name&&distance(t)<.38).sort((a,b)=>distance(a)-distance(b))[0]
-  if(next.some(t=>Math.hypot(t.x-x,t.y-y)<.055&&t.name!==name))continue
+  const old=[...remaining].filter(t=>t.name===name&&distance(t)<(sensitive.has(name)||t.manual ? .14 : .38)).sort((a,b)=>distance(a)-distance(b))[0]
+  if(name!=='사람'&&next.some(t=>Math.hypot(t.x-x,t.y-y)<.055&&t.name!==name))continue
   const t=old||newTag(name)
   remaining.delete(t)
   t.x=old?x*.78+t.x*.22:x
   t.y=old?y*.78+t.y*.22:y
+  t.box=b
   t.last=now
   t.hits++
   next.push(t)
@@ -317,26 +420,33 @@ function positionTags(found,w,h,now){
  tracks=next
  const width=videoEl.clientWidth,height=videoEl.clientHeight,placed=[]
  for(const t of tracks){
-  const x=t.x*width,y=t.y*height
+  const x=(videoEl.classList.contains('mirror')?1-t.x:t.x)*width,y=t.name==='사람'?Math.max(85,(t.box.originY+t.box.height*.14)/h*height):t.y*height
   const tw=t.node.offsetWidth,th=t.node.offsetHeight
   const left=clamp(x-tw/2,6,width-tw-6)
   const candidates=[y-th-16,y+16,y-th*2-26,y+th+26].map(v=>clamp(v,54,height-th-8))
   const top=candidates.find(v=>placed.every(p=>Math.abs(p.top-v)>th+4||Math.abs(p.left-left)>tw+4))
   t.node.style.visibility=t.dot.style.visibility=top==null?'hidden':'visible'
   if(top==null)continue
-  placed.push({left,top})
+  if(t.fixed&&Math.abs(t.fixed.left-left)<9&&Math.abs(t.fixed.top-top)<12&&tw===t.fixed.tw){
+   placed.push(t.fixed)
+   continue
+  }
+  t.fixed={left,top,tw}
+  placed.push(t.fixed)
   t.dot.style.transform='translate('+x+'px,'+y+'px)'
   t.node.style.transform='translate('+left+'px,'+top+'px)'
  }
- $('badge').textContent=tracks.length?'실시간 · '+tracks.length+'개':'물건을 중앙에 맞춰 주세요'
+ $('badge').textContent=tracks.length?'실시간 · '+tracks.length+'개':'사람이나 물건을 비춰 주세요'
 }
 async function startTracking(id){
  const active=()=>session===id&&mode==='live'
  document.body.classList.add('scanning')
+ show('flip',true)
+ show('snap',true)
  show('closeLive',true)
  $('badge').textContent='가격표 준비 중…'
- $('sub').textContent='보통 상태 기준 예상 중고가 · 실거래가 미반영'
- button('사진으로 자세히 보기')
+ $('sub').textContent='몸값은 장난용 랜덤 · 물건 가격은 추정치'
+ button('물건 분석')
  const frame=document.createElement('canvas'),ctx=frame.getContext('2d',{alpha:false})
  function fallback(err){
   if(!active())return
@@ -372,7 +482,17 @@ async function startTracking(id){
      if(zoom)for(const {boundingBox:b} of detections){
       b.originX+=dx;b.originY+=dy
      }
-     positionTags(confirmObjects(detections,w,h,zoom,now),w,h,now)
+     const ready=confirmObjects(detections,w,h,zoom,now)
+     // A central crop can cut a person in half. Prefer recent full-frame coordinates.
+     if(zoom)for(const d of ready){
+      if(d.categories[0].categoryName!=='person')continue
+      const b=d.boundingBox
+      const recent=evidence.at(-2)?.frame.find(o=>o.key==='person'&&
+       Math.abs(o.x-(b.originX+b.width/2)/w)<.16&&Math.abs(o.y-(b.originY+b.height/2)/h)<.23)
+      if(recent)d.boundingBox={originX:(recent.x-recent.w/2)*w,originY:(recent.y-recent.h/2)*h,width:recent.w*w,height:recent.h*h}
+     }
+     positionTags(ready,w,h,now)
+     verifyHandheld(frame,now)
      zoom=!zoom
     }
     liveTimer=setTimeout(tick,60)
@@ -380,4 +500,93 @@ async function startTracking(id){
   }
   tick()
  }catch(e){fallback(e)}
+}
+
+const jokes=[
+ ['3,500원','붕어빵 한 봉지에 섭외 가능'],
+ ['8조 2천억 원','이적료로 구단 파산'],
+ ['77,777원','오늘의 행운 담당'],
+ ['1억 8천만 원','엄마한텐 비밀로 해'],
+ ['4,500원','아아 한 잔이면 출동'],
+ ['100조 원','국가 예산 회의 소집'],
+ ['29,900원','지금 주문하면 내일 도착'],
+ ['9억 9천만 원','10억에서 친구 할인'],
+ ['5,000억 원','재벌 3세도 할부 문의'],
+ ['12,345원','가격까지 줄 세우는 타입'],
+ ['1조 원','일단 계약금은 떡볶이로'],
+ ['36,500원','하루 100원씩 1년 구독']
+]
+function pickJoke(old){
+ const options=jokes.filter(j=>j!==old&&!tracks.some(t=>t.joke===j))
+ return options[Math.floor(Math.random()*options.length)]
+}
+$('flip').onclick=()=>{
+ if(mode!=='live')return
+ facing=videoEl.classList.contains('mirror')?'environment':'user'
+ stop()
+ openCamera()
+}
+$('snap').onclick=()=>{
+ if(mode!=='live'||!videoEl.videoWidth)return
+ const tags=tracks.filter(t=>t.label&&t.node.style.visibility==='visible')
+ if(!tags.length){$('badge').textContent='가격표가 뜨면 찍어 주세요';return}
+ const w=videoEl.clientWidth,h=videoEl.clientHeight
+ const canvas=document.createElement('canvas')
+ const scale=Math.min(1080/w,1920/(h+56))
+ canvas.width=Math.round(w*scale);canvas.height=Math.round((h+56)*scale)
+ const c=canvas.getContext('2d')
+ c.scale(scale,scale)
+ c.save()
+ if(videoEl.classList.contains('mirror')){c.translate(w,0);c.scale(-1,1)}
+ const sw=videoEl.videoWidth,sh=videoEl.videoHeight,r=Math.max(w/sw,h/sh)
+ c.drawImage(videoEl,(w-sw*r)/2,(h-sh*r)/2,sw*r,sh*r)
+ c.restore()
+ const base=videoEl.getBoundingClientRect()
+ c.textAlign='center'
+ for(const t of tags){
+  const box=t.node.getBoundingClientRect(),dot=t.dot.getBoundingClientRect()
+  const x=box.left-base.left,y=box.top-base.top
+  c.fillStyle=t.joke?'#ffdf53':'#121a30'
+  c.beginPath();c.roundRect(x,y,box.width,box.height,13);c.fill()
+  c.beginPath();c.arc(dot.left-base.left+7,dot.top-base.top+7,6,0,Math.PI*2);c.fill()
+  c.lineWidth=2;c.strokeStyle='#fff';c.stroke()
+  c.fillStyle=t.joke?'#121a30':'#fff'
+  c.font='bold 12px sans-serif'
+  c.fillText(t.node.firstChild.textContent,x+box.width/2,y+20,box.width-16)
+  c.font='bold 16px sans-serif'
+  c.fillText(t.node.lastChild.textContent,x+box.width/2,y+box.height-12,box.width-16)
+ }
+ c.fillStyle='#121a30';c.fillRect(0,h,w,57)
+ c.fillStyle='#ffdf53';c.font='bold 16px sans-serif'
+ c.fillText('얼마렌즈  ·  너도 찍어봐!',w/2,h+23)
+ c.fillStyle='#fff';c.font='12px sans-serif'
+ c.fillText('랜덤 몸값은 재미로만  ·  물건 가격은 추정치',w/2,h+43)
+ const article=dialog.querySelector('article')
+ const img=new Image()
+ img.alt='가격표가 담긴 사진';img.className='sharePhoto'
+ const note=document.createElement('p')
+ note.textContent='함께 찍힌 사람에게 공유해도 되는지 먼저 물어보세요.'
+ const share=document.createElement('button')
+ share.textContent='사진 공유';share.className='shareButton'
+ const saveLink=document.createElement('a')
+ saveLink.textContent='사진 저장';saveLink.download='얼마렌즈.jpg'
+ const title=document.createElement('h2')
+ title.textContent='가격표 한 컷'
+ article.replaceChildren(title,img,note)
+ dialog.showModal()
+ canvas.toBlob(blob=>{
+  if(!blob||!dialog.open||!article.contains(img))return
+  const url=URL.createObjectURL(blob)
+  saveLink.href=img.src=url
+  dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true})
+  const files=[new File([blob],saveLink.download,{type:blob.type})]
+  if(navigator.canShare?.({files})){
+   share.onclick=async()=>{
+    try{await navigator.share({files,text:'너도 찍어봐! https://convoy-crew.github.io/price-lens/'})}
+    catch(e){if(e.name!=='AbortError')note.textContent='사진을 저장해서 공유해 주세요.'}
+   }
+   article.append(share)
+  }
+  article.append(saveLink)
+ },'image/jpeg',.92)
 }
