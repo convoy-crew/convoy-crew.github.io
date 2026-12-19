@@ -1,12 +1,13 @@
 const $=id=>document.getElementById(id)
-const videoEl=$('video'),preview=$('preview'),primary=$('primary'),item=$('item'),original=$('original'),dialog=document.querySelector('dialog')
+const videoEl=$('video'),preview=$('preview'),primary=$('primary'),dialog=document.querySelector('dialog')
 const sample=preview.src
 // Rough illustrative ranges in thousands of KRW, followed by ImageNet class IDs.
 const catalog=[
 ['무선 헤드폰',50,120],['스마트폰',100,500,487],['노트북',180,650,620,681],['태블릿',100,400,590],['무선 이어폰',25,100],['스마트워치',50,180,531],['카메라',150,650,759],['즉석 카메라',40,110,732],['모니터',50,200,664,782],['TV',80,400,851],['키보드',10,70,508],['마우스',5,45,673],['스피커',20,150,632],['데스크톱',150,650,527],['프린터',25,130,742],['프로젝터',50,350,745],['마이크',15,100,650],['게임기',80,350],['삼각대',10,60,872],['청소기',25,180,882],['전자레인지',20,70,651],['커피 머신',40,250,550],['세탁기',70,350,897],['냉장고',60,400,760],['선풍기',10,50,545],['토스터',8,40,859],['다리미',5,30,606],['식기세척기',100,400,534],['스탠드 조명',10,60,619,846],['책장',10,70,453],['테이블',20,120,532],['의자',10,90,559,765],['소파',50,300,831],['시계',5,40,409,530,892],['머그컵',2,12,504],['꽃병',5,30,883],['화분',3,30,738],['운동화',20,90,770],['백팩',15,80,414],['핸드백',20,150,748],['지갑',10,70,893],['선글라스',10,80,836,837],['청바지',8,40,608],['자전거',60,350,444,671],['헬멧',15,90,518],['통기타',40,200,402],['일렉 기타',80,350,546],['바이올린',50,250,889],['피아노',100,600,881],['우산',3,15],['여행 가방',20,100],['테니스 라켓',25,130],['스케이트보드',15,80],['공',3,25],['물병',2,15],['와인잔',2,20],['그릇',2,18],['침대',50,300],['리모컨',3,20],['오븐',25,160],['책',2,12],['인형',3,25],['헤어드라이어',10,60],['기타 물건',0,0]]
-item.add(new Option('품목을 선택해 주세요',''))
-catalog.forEach(([name],i)=>item.add(new Option(name,i)))
-let network,mode='home',condition=1,session=0,isExample=false
+let network,mode='home',session=0
+function amount([,low,high]){
+ return fmt((low+high)*500)+'원'
+}
 const fmt=n=>n.toLocaleString('ko-KR')
 const show=(id,on)=>$(id).hidden=!on
 function button(label,icon='camera'){
@@ -29,7 +30,7 @@ function home(message){
  $('sub').textContent=message||'친구는 랜덤 몸값, 물건은 예상 중고가!'
  $('badge').textContent='예시'
  for(const id of ['example','actions','badge','upload'])show(id,true)
- show('result',false)
+ show('price',false)
  show('busy',false)
  button('실시간 가격표 켜기')
  window.scrollTo(0,0)
@@ -121,63 +122,28 @@ async function analyze(canvas){
  mode='busy'
  preview.alt='분석할 사진'
  preview.src=canvas.toDataURL('image/jpeg',.86)
- for(const key of ['example','actions','badge'])show(key,false)
+ for(const key of ['example','actions','badge','price'])show(key,false)
  show('busy',true)
  $('title').textContent='물건을 살펴보고 있어요'
  $('sub').textContent='첫 분석은 모델을 불러오느라 조금 더 걸릴 수 있어요.'
  let ranked=[],failed=false
  try{ranked=await classify(canvas)}catch(e){failed=true;console.error(e)}
- if(session===id)result(ranked,failed,false)
+ if(session===id)result(ranked,failed)
 }
-function result(ranked,failed,demo){
- isExample=demo
+function result(ranked,failed){
  mode='done'
  document.body.classList.add('done')
- for(const key of ['example','busy','upload'])show(key,false)
- for(const key of ['actions','result'])show(key,true)
- show('badge',demo)
- const best=ranked[0]
- const confident=best&&best.p>=.18
- $('title').textContent=demo?'예시 가격을 조정해 보세요':confident?catalog[best.i][0]+' 맞나요?':'어떤 물건인가요?'
- $('sub').textContent=demo?'상태와 구매가에 따라 예상 가격이 달라져요.':failed?'자동 분석을 불러오지 못했어요. 품목을 직접 선택해 주세요.':confident?'아래 추천 품목을 누르거나 직접 선택해 주세요.':'품목을 확신하기 어려워요. 직접 골라 주세요.'
- item.value=demo?'0':''
- original.value=''
- show('options',true)
- $('options').replaceChildren()
- ranked.slice(demo?1:0).forEach(({i})=>{
- const btn=document.createElement('button')
- btn.textContent=catalog[i][0]+' 선택'
- btn.onclick=()=>{item.value=i;item.onchange()}
- $('options').append(btn)
- })
- setCondition(1)
+ show('busy',false)
+ show('upload',false)
+ show('actions',true)
+ show('price',true)
+ const [best,second]=ranked
+ const known=best&&best.p>=.38&&best.p-(second?.p||0)>=.15
+ $('price').textContent=known?amount(catalog[best.i]):'???'
+ $('title').textContent='예상 가격'
+ $('sub').textContent=failed?'분석을 불러오지 못했어요.':''
  button('다시 스캔하기')
  window.scrollTo(0,0)
-}
-function setCondition(i){
- condition=i
- Array.from($('conditions').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',i===j))
- estimate()
-}
-function estimate(){
- const paid=Number(original.value.replace(/\D/g,''))
- const product=catalog[item.value]
- let range=''
- if(product&&(paid||product[1])){
- const bounds=paid?[[.12,.28],[.3,.55],[.6,.8]][condition].map(x=>paid*x):product.slice(1,3).map(x=>x*[550,1000,1350][condition])
- const unit=bounds[0]>=10000?1000:bounds[0]>=1000?100:1
- range=bounds.map(x=>fmt(Math.round(x/unit)*unit)).join(' ~ ')+'원'
- }
- $('price').textContent=range||(!product?'품목을 선택해 주세요':'구매가를 입력해 주세요')
- $('basis').textContent=(paid?'구매가와 상태별 비율':'품목별 예시 가격과 상태')+' 기준 · 실거래가 미반영'
- return range
-}
-function historyList(){try{return JSON.parse(localStorage.getItem('lens-v1')||'[]')}catch{return []}}
-function save(){
- const range=estimate()
- if(isExample||!range)return
- const entry=catalog[item.value][0]+' · '+$('conditions').children[condition].textContent+' / '+range
- try{localStorage.setItem('lens-v1',JSON.stringify([entry,...historyList()].slice(0,10)))}catch{}
 }
 function info(title,lines){
  const article=dialog.querySelector('article')
@@ -185,15 +151,13 @@ function info(title,lines){
  ;[title,...lines].forEach((line,i)=>{const node=document.createElement(i?'p':'h2');node.textContent=line;article.append(node)})
  dialog.showModal()
 }
-$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['카메라로 컵, 휴대폰, 노트북, 의자 등을 비추면 최대 세 개까지 예상 가격표가 따라다녀요. 사람의 몸값과 한 줄 평은 외모와 무관하게 무작위로 나와요. 사람 가격표를 누르면 다시 뽑을 수 있어요. 리모컨과 스마트폰은 두 모델로 확인해요. 품목 확인이나 가격표를 누르면 직접 수정할 수 있어요.','모델명과 흠집은 자동으로 판별하지 않아요. 품목별 임의 기준가에 상태를 반영한 참고용 추정치이며 실거래가와 다를 수 있어요.','구매가 입력 시 사용감 많음은 12~28%, 보통은 30~55%, 거의 새것은 60~80%를 적용해요.','다시 스캔할 때 품목과 가격 기록만 이 브라우저에 최대 10건 남아요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
-$('historyBtn').onclick=()=>{const rows=historyList();info('최근 기록',rows.length?rows:['아직 기록이 없어요. 가격 확인 후 다시 스캔을 누르면 여기에 남아요.'])}
+$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['사람의 금액은 재미로 뽑는 무작위 숫자예요. 금액을 누르면 다시 뽑을 수 있어요.','물건은 품목별 예시 가격의 중간값을 표시해요. 실거래가와 다를 수 있고, 인식이 어려우면 ???가 떠요.','분석 기록은 남기지 않아요. 원하는 사진만 직접 저장하거나 공유할 수 있어요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
 primary.onclick=()=>{
- if(mode==='done'){save();home();return}
+ if(mode==='done'){home();return}
  if(mode==='live'){
  if(videoEl.videoWidth)analyze(crop(videoEl,videoEl.videoWidth,videoEl.videoHeight,true))
  }else if(mode!=='starting')openCamera()
 }
-$('example').onclick=()=>{session++;stop();result([{i:0,p:1}],false,true)}
 $('upload').onclick=()=>$('album').click()
 for(const id of ['capture','album'])$(id).onchange=async e=>{
  const file=e.target.files[0]
@@ -205,16 +169,6 @@ for(const id of ['capture','album'])$(id).onchange=async e=>{
  catch{home('사진을 읽을 수 없어요. JPG 또는 PNG 사진을 선택해 주세요.')}
  finally{URL.revokeObjectURL(url)}
 }
-original.oninput=()=>{const n=Number(original.value.replace(/\D/g,'').slice(0,9));original.value=n?fmt(n):'';estimate()}
-item.onchange=()=>{
- if(!isExample&&item.value!==''){
- $('title').textContent=catalog[item.value][0]+' 예상 가격'
- $('sub').textContent='사용 상태와 구매가를 반영할 수 있어요.'
- show('options',false)
- }
- estimate()
-}
-Array.from($('conditions').children).forEach((btn,i)=>btn.onclick=()=>setCondition(i))
 function pause(){if(['live','starting'].includes(mode))home()}
 window.addEventListener('pagehide',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
@@ -282,6 +236,8 @@ function endTracking(){
  $('tracks').replaceChildren()
  document.body.classList.remove('scanning')
  show('closeLive',false)
+ show('unknown',false)
+ show('badge',true)
  show('snap',false)
  show('flip',false)
 }
@@ -290,63 +246,27 @@ $('closeLive').onclick=()=>home()
 const sensitive=new Map([['리모컨',761],['스마트폰',487]])
 let checking=false
 function paintTag(t){
- const label=t.manual||(!sensitive.has(t.name)||t.verified?t.name:null)
- if(t.label===label)return
+ const label=!sensitive.has(t.name)||t.verified?t.name:null
  t.label=label
  t.node.classList.toggle('uncertain',!label)
- t.node.replaceChildren()
- if(!label){
-  t.node.textContent='품목 확인 ›'
-  return
+ if(t.name==='사람'){
+  t.randomPrice??=pickPrice()
+  t.node.textContent=fmt(t.randomPrice)+'원'
+  t.node.setAttribute('aria-label',t.node.textContent+' 다시 뽑기')
+ }else{
+  t.node.textContent=label?amount(catalog.find(row=>row[0]===label)):'???'
  }
- if(label==='사람'){
-  const amount=document.createElement('strong')
-  t.joke??=pickJoke()
-  t.node.classList.add('joke')
-  amount.textContent=t.joke[0]
-  t.node.append(t.joke[1],amount)
-  t.node.setAttribute('aria-label',t.joke.join(' ')+' · 다시 뽑기')
-  return
- }
- const [,low,high]=catalog.find(row=>row[0]===label)
- const value=document.createElement('strong')
- value.textContent=fmt(low*1000)+' ~ '+fmt(high*1000)+'원'
- t.node.append(label,value)
-}
-function correctTag(t){
- if(dialog.open||!tracks.includes(t))return
- const article=dialog.querySelector('article')
- const heading=document.createElement('h2')
- heading.textContent='어떤 물건인가요?'
- const text=document.createElement('p')
- text.textContent='지금 추적 중인 물건에만 적용돼요.'
- const select=document.createElement('select')
- select.setAttribute('aria-label','물건 종류')
- select.add(new Option('품목 선택',''))
- for(const [name,low] of catalog)if(low)select.add(new Option(name,name))
- select.value=t.manual||''
- select.onchange=()=>{
-  if(!select.value)return
-  if(tracks.includes(t)){
-   t.manual=select.value
-   paintTag(t)
-  }
-  dialog.close()
- }
- article.replaceChildren(heading,text,select)
- dialog.showModal()
 }
 function newTag(name){
- const node=document.createElement('button')
- node.className='priceTag'
+ const person=name==='사람'
+ const node=document.createElement(person?'button':'div')
+ node.className=person?'priceTag joke':'priceTag'
  const dot=document.createElement('span')
  dot.className='anchor'
  $('tracks').append(dot,node)
  const t={node,dot,name,hits:0,votes:0,checked:-Infinity}
- node.onclick=()=>{
-  if(name!=='사람')return correctTag(t)
-  t.joke=pickJoke(t.joke)
-  t.label=null
+ if(person)node.onclick=()=>{
+  t.randomPrice=pickPrice()
   paintTag(t)
  }
  paintTag(t)
@@ -354,7 +274,7 @@ function newTag(name){
 }
 async function verifyHandheld(frame,now){
  if(checking)return
- const t=tracks.filter(t=>t.last===now&&!t.manual&&sensitive.has(t.name)&&
+ const t=tracks.filter(t=>t.last===now&&sensitive.has(t.name)&&
   now-t.checked>(t.verified?800:t.votes?170:450)).sort((a,b)=>a.checked-b.checked)[0]
  if(!t)return
  t.checked=now
@@ -388,7 +308,7 @@ async function verifyHandheld(frame,now){
   // A missing secondary model must never count as confirmation.
   t.checked=performance.now()+5000
  }finally{checking=false}
- if(id!==session||!tracks.includes(t)||t.manual||Math.hypot(t.x-x,t.y-y)>.14||performance.now()-now>850)return
+ if(id!==session||!tracks.includes(t)||Math.hypot(t.x-x,t.y-y)>.14||performance.now()-now>850)return
  t.votes=agrees?t.votes+1:0
  t.verified=t.votes>=2
  paintTag(t)
@@ -401,7 +321,7 @@ function positionTags(found,w,h,now){
   const x=clamp((b.originX+b.width/2)/w,0,1),y=clamp((b.originY+b.height/2)/h,0,1)
   const distance=t=>Math.hypot(t.x-x,t.y-y)
   if(next.some(t=>t.name===name&&distance(t)<.08))continue
-  const old=[...remaining].filter(t=>t.name===name&&distance(t)<(sensitive.has(name)||t.manual ? .14 : .38)).sort((a,b)=>distance(a)-distance(b))[0]
+  const old=[...remaining].filter(t=>t.name===name&&distance(t)<(sensitive.has(name) ? .14 : .38)).sort((a,b)=>distance(a)-distance(b))[0]
   if(name!=='사람'&&next.some(t=>Math.hypot(t.x-x,t.y-y)<.055&&t.name!==name))continue
   const t=old||newTag(name)
   remaining.delete(t)
@@ -436,7 +356,8 @@ function positionTags(found,w,h,now){
   t.dot.style.transform='translate('+x+'px,'+y+'px)'
   t.node.style.transform='translate('+left+'px,'+top+'px)'
  }
- $('badge').textContent=tracks.length?'실시간 · '+tracks.length+'개':'사람이나 물건을 비춰 주세요'
+ show('badge',false)
+ show('unknown',placed.length===0)
 }
 async function startTracking(id){
  const active=()=>session===id&&mode==='live'
@@ -502,22 +423,9 @@ async function startTracking(id){
  }catch(e){fallback(e)}
 }
 
-const jokes=[
- ['3,500원','붕어빵 한 봉지에 섭외 가능'],
- ['8조 2천억 원','이적료로 구단 파산'],
- ['77,777원','오늘의 행운 담당'],
- ['1억 8천만 원','엄마한텐 비밀로 해'],
- ['4,500원','아아 한 잔이면 출동'],
- ['100조 원','국가 예산 회의 소집'],
- ['29,900원','지금 주문하면 내일 도착'],
- ['9억 9천만 원','10억에서 친구 할인'],
- ['5,000억 원','재벌 3세도 할부 문의'],
- ['12,345원','가격까지 줄 세우는 타입'],
- ['1조 원','일단 계약금은 떡볶이로'],
- ['36,500원','하루 100원씩 1년 구독']
-]
-function pickJoke(old){
- const options=jokes.filter(j=>j!==old&&!tracks.some(t=>t.joke===j))
+const randomPrices=[3500,8200000000000,77777,180000000,4500,100000000000000,29900,990000000,500000000000,12345,1000000000000,36500]
+function pickPrice(){
+ const options=randomPrices.filter(n=>!tracks.some(t=>t.randomPrice===n))
  return options[Math.floor(Math.random()*options.length)]
 }
 $('flip').onclick=()=>{
@@ -528,12 +436,15 @@ $('flip').onclick=()=>{
 }
 $('snap').onclick=()=>{
  if(mode!=='live'||!videoEl.videoWidth)return
- const tags=tracks.filter(t=>t.label&&t.node.style.visibility==='visible')
- if(!tags.length){$('badge').textContent='가격표가 뜨면 찍어 주세요';return}
+ const tags=tracks.filter(t=>t.node.style.visibility==='visible')
+ if(!tags.length){
+  if($('unknown').hidden)return
+  tags.push({node:$('unknown')})
+ }
  const w=videoEl.clientWidth,h=videoEl.clientHeight
  const canvas=document.createElement('canvas')
- const scale=Math.min(1080/w,1920/(h+56))
- canvas.width=Math.round(w*scale);canvas.height=Math.round((h+56)*scale)
+ const scale=Math.min(1080/w,1920/h)
+ canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
  const c=canvas.getContext('2d')
  c.scale(scale,scale)
  c.save()
@@ -544,23 +455,19 @@ $('snap').onclick=()=>{
  const base=videoEl.getBoundingClientRect()
  c.textAlign='center'
  for(const t of tags){
-  const box=t.node.getBoundingClientRect(),dot=t.dot.getBoundingClientRect()
+  const box=t.node.getBoundingClientRect(),dot=t.dot?.getBoundingClientRect()
   const x=box.left-base.left,y=box.top-base.top
-  c.fillStyle=t.joke?'#ffdf53':'#121a30'
+  c.fillStyle=t.randomPrice?'#ffdf53':'#121a30'
   c.beginPath();c.roundRect(x,y,box.width,box.height,13);c.fill()
-  c.beginPath();c.arc(dot.left-base.left+7,dot.top-base.top+7,6,0,Math.PI*2);c.fill()
-  c.lineWidth=2;c.strokeStyle='#fff';c.stroke()
-  c.fillStyle=t.joke?'#121a30':'#fff'
-  c.font='bold 12px sans-serif'
-  c.fillText(t.node.firstChild.textContent,x+box.width/2,y+20,box.width-16)
-  c.font='bold 16px sans-serif'
-  c.fillText(t.node.lastChild.textContent,x+box.width/2,y+box.height-12,box.width-16)
+  if(dot){
+   c.beginPath();c.arc(dot.left-base.left+7,dot.top-base.top+7,6,0,Math.PI*2);c.fill()
+   c.lineWidth=2;c.strokeStyle='#fff';c.stroke()
+  }
+  c.fillStyle=t.randomPrice?'#121a30':'#fff'
+  c.font='bold 17px sans-serif'
+  c.textBaseline='middle'
+  c.fillText(t.node.textContent,x+box.width/2,y+box.height/2,box.width-16)
  }
- c.fillStyle='#121a30';c.fillRect(0,h,w,57)
- c.fillStyle='#ffdf53';c.font='bold 16px sans-serif'
- c.fillText('얼마렌즈  ·  너도 찍어봐!',w/2,h+23)
- c.fillStyle='#fff';c.font='12px sans-serif'
- c.fillText('랜덤 몸값은 재미로만  ·  물건 가격은 추정치',w/2,h+43)
  const article=dialog.querySelector('article')
  const img=new Image()
  img.alt='가격표가 담긴 사진';img.className='sharePhoto'
@@ -582,7 +489,7 @@ $('snap').onclick=()=>{
   const files=[new File([blob],saveLink.download,{type:blob.type})]
   if(navigator.canShare?.({files})){
    share.onclick=async()=>{
-    try{await navigator.share({files,text:'너도 찍어봐! https://convoy-crew.github.io/price-lens/'})}
+    try{await navigator.share({files})}
     catch(e){if(e.name!=='AbortError')note.textContent='사진을 저장해서 공유해 주세요.'}
    }
    article.append(share)
