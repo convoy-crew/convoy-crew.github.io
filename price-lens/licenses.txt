@@ -203,3 +203,4 @@ Photo by C D-X on Unsplash https://unsplash.com/photos/oBI4NBP2Lhg (Unsplash Lic
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+MediaPipe Tasks Vision 0.10.14 and EfficientDet Lite0 int8, Google LLC, Apache License 2.0

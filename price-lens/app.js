@@ -3,7 +3,7 @@ const videoEl=$('video'),preview=$('preview'),primary=$('primary'),item=$('item'
 const sample=preview.src
 // Rough illustrative ranges in thousands of KRW, followed by ImageNet class IDs.
 const catalog=[
-['무선 헤드폰',50,120],['스마트폰',100,500,487],['노트북',180,650,620,681],['태블릿',100,400,590],['무선 이어폰',25,100],['스마트워치',50,180,531],['카메라',150,650,759],['즉석 카메라',40,110,732],['모니터',50,200,664,782],['TV',80,400,851],['키보드',10,70,508],['마우스',5,45,673],['스피커',20,150,632],['데스크톱',150,650,527],['프린터',25,130,742],['프로젝터',50,350,745],['마이크',15,100,650],['게임기',80,350],['삼각대',10,60,872],['청소기',25,180,882],['전자레인지',20,70,651],['커피 머신',40,250,550],['세탁기',70,350,897],['냉장고',60,400,760],['선풍기',10,50,545],['토스터',8,40,859],['다리미',5,30,606],['식기세척기',100,400,534],['스탠드 조명',10,60,619,846],['책장',10,70,453],['테이블',20,120,532],['의자',10,90,559,765],['소파',50,300,831],['시계',5,40,409,530,892],['머그컵',2,12,504],['꽃병',5,30,883],['화분',3,30,738],['운동화',20,90,770],['백팩',15,80,414],['핸드백',20,150,748],['지갑',10,70,893],['선글라스',10,80,836,837],['청바지',8,40,608],['자전거',60,350,444,671],['헬멧',15,90,518],['통기타',40,200,402],['일렉 기타',80,350,546],['바이올린',50,250,889],['피아노',100,600,881],['기타 물건',0,0]]
+['무선 헤드폰',50,120],['스마트폰',100,500,487],['노트북',180,650,620,681],['태블릿',100,400,590],['무선 이어폰',25,100],['스마트워치',50,180,531],['카메라',150,650,759],['즉석 카메라',40,110,732],['모니터',50,200,664,782],['TV',80,400,851],['키보드',10,70,508],['마우스',5,45,673],['스피커',20,150,632],['데스크톱',150,650,527],['프린터',25,130,742],['프로젝터',50,350,745],['마이크',15,100,650],['게임기',80,350],['삼각대',10,60,872],['청소기',25,180,882],['전자레인지',20,70,651],['커피 머신',40,250,550],['세탁기',70,350,897],['냉장고',60,400,760],['선풍기',10,50,545],['토스터',8,40,859],['다리미',5,30,606],['식기세척기',100,400,534],['스탠드 조명',10,60,619,846],['책장',10,70,453],['테이블',20,120,532],['의자',10,90,559,765],['소파',50,300,831],['시계',5,40,409,530,892],['머그컵',2,12,504],['꽃병',5,30,883],['화분',3,30,738],['운동화',20,90,770],['백팩',15,80,414],['핸드백',20,150,748],['지갑',10,70,893],['선글라스',10,80,836,837],['청바지',8,40,608],['자전거',60,350,444,671],['헬멧',15,90,518],['통기타',40,200,402],['일렉 기타',80,350,546],['바이올린',50,250,889],['피아노',100,600,881],['우산',3,15],['여행 가방',20,100],['테니스 라켓',25,130],['스케이트보드',15,80],['공',3,25],['물병',2,15],['와인잔',2,20],['그릇',2,18],['침대',50,300],['리모컨',3,20],['오븐',25,160],['책',2,12],['인형',3,25],['헤어드라이어',10,60],['기타 물건',0,0]]
 item.add(new Option('품목을 선택해 주세요',''))
 catalog.forEach(([name],i)=>item.add(new Option(name,i)))
 let network,mode='home',condition=1,session=0,isExample=false
@@ -13,6 +13,7 @@ function button(label,icon='camera'){
  primary.innerHTML='<svg><use href="#'+icon+'"/></svg><span>'+label+'</span>'
 }
 function stop(){
+ endTracking()
  videoEl.srcObject?.getTracks().forEach(t=>t.stop())
  videoEl.srcObject=null
  show('video',false)
@@ -25,12 +26,12 @@ function home(message){
  preview.src=sample
  preview.alt='무선 헤드폰 예시'
  $('title').textContent='이 물건, 얼마일까?'
- $('sub').textContent=message||'사진 한 장으로 예상 중고가를 확인해 보세요.'
+ $('sub').textContent=message||'카메라로 비추면 물건 위에 예상 중고가가 떠요.'
  $('badge').textContent='예시'
  for(const id of ['example','actions','badge','upload'])show(id,true)
  show('result',false)
  show('busy',false)
- button('카메라 켜기')
+ button('실시간 가격표 켜기')
  window.scrollTo(0,0)
 }
 async function openCamera(){
@@ -51,7 +52,7 @@ async function openCamera(){
  $('title').textContent='물건을 가운데 맞춰 주세요'
  $('sub').textContent='밝은 곳에서 한 번에 한 개씩 찍어 주세요.'
  button('촬영하고 가격 보기')
- load().catch(()=>{})
+ if(!window.offline)startTracking(id)
  }catch{
  if(session!==id)return
  home('카메라 미리보기를 열 수 없어요. 직접 촬영하거나 사진을 선택해 주세요.')
@@ -182,7 +183,7 @@ function info(title,lines){
  ;[title,...lines].forEach((line,i)=>{const node=document.createElement(i?'p':'h2');node.textContent=line;article.append(node)})
  dialog.showModal()
 }
-$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['물건 전체가 사진 중앙에 오도록 찍어 주세요. 자동 인식이 어렵다면 품목을 직접 선택하세요.','모델명과 흠집은 자동으로 판별하지 않아요. 품목별 임의 기준가에 상태를 반영한 참고용 추정치이며 실거래가와 다를 수 있어요.','구매가 입력 시 사용감 많음은 12~28%, 보통은 30~55%, 거의 새것은 60~80%를 적용해요.','다시 스캔할 때 품목과 가격 기록만 이 브라우저에 최대 10건 남아요.','예시 사진 © C D-X / Unsplash · 이미지 분류 MobileNet'])
+$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['카메라로 컵, 휴대폰, 노트북, 의자 등을 비추면 최대 세 개까지 예상 가격표가 따라다녀요. 인식되지 않으면 사진으로 확인해 주세요.','모델명과 흠집은 자동으로 판별하지 않아요. 품목별 임의 기준가에 상태를 반영한 참고용 추정치이며 실거래가와 다를 수 있어요.','구매가 입력 시 사용감 많음은 12~28%, 보통은 30~55%, 거의 새것은 60~80%를 적용해요.','다시 스캔할 때 품목과 가격 기록만 이 브라우저에 최대 10건 남아요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
 $('historyBtn').onclick=()=>{const rows=historyList();info('최근 기록',rows.length?rows:['아직 기록이 없어요. 가격 확인 후 다시 스캔을 누르면 여기에 남아요.'])}
 primary.onclick=()=>{
  if(mode==='done'){save();home();return}
@@ -215,3 +216,123 @@ Array.from($('conditions').children).forEach((btn,i)=>btn.onclick=()=>setConditi
 function pause(){if(['live','starting'].includes(mode))home()}
 window.addEventListener('pagehide',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+
+// Live detection uses the same "보통" ranges as the photo estimator.
+const liveNames={
+ bicycle:'자전거',backpack:'백팩',umbrella:'우산',handbag:'핸드백',suitcase:'여행 가방',
+ 'sports ball':'공',skateboard:'스케이트보드','tennis racket':'테니스 라켓',
+ bottle:'물병','wine glass':'와인잔',cup:'머그컵',bowl:'그릇',chair:'의자',couch:'소파',
+ 'potted plant':'화분',bed:'침대','dining table':'테이블',tv:'TV',laptop:'노트북',
+ mouse:'마우스',remote:'리모컨',keyboard:'키보드','cell phone':'스마트폰',
+ microwave:'전자레인지',oven:'오븐',toaster:'토스터',refrigerator:'냉장고',
+ book:'책',clock:'시계',vase:'꽃병','teddy bear':'인형','hair drier':'헤어드라이어'
+}
+let detectorPromise,liveTimer,tracks=[]
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
+async function detector(){
+ const {FilesetResolver,ObjectDetector}=await import('./vision/vision_bundle.mjs')
+ const wasm=await FilesetResolver.forVisionTasks(new URL('vision/wasm',document.baseURI).href)
+ return ObjectDetector.createFromOptions(wasm,{
+  baseOptions:{modelAssetPath:new URL('vision/detector.tflite',document.baseURI).href},
+  runningMode:'VIDEO',scoreThreshold:.42,maxResults:10,categoryAllowlist:Object.keys(liveNames)
+ })
+}
+function endTracking(){
+ clearTimeout(liveTimer)
+ tracks=[]
+ $('tracks').replaceChildren()
+ document.body.classList.remove('scanning')
+ show('closeLive',false)
+}
+$('closeLive').onclick=()=>home()
+function newTag(name){
+ const [,low,high]=catalog.find(row=>row[0]===name)
+ const node=document.createElement('div')
+ node.className='priceTag'
+ const dot=document.createElement('span')
+ dot.className='anchor'
+ const value=document.createElement('strong')
+ node.append(name,value)
+ value.textContent=fmt(low*1000)+' ~ '+fmt(high*1000)+'원'
+ $('tracks').append(dot,node)
+ return {node,dot,name,hits:0}
+}
+function positionTags(found,w,h,now){
+ const remaining=new Set(tracks),next=[]
+ for(const {categories,boundingBox:b} of found){
+  const name=liveNames[categories[0].categoryName]
+  if(!name||!b)continue
+  const x=clamp((b.originX+b.width/2)/w,0,1),y=clamp((b.originY+b.height/2)/h,0,1)
+  const distance=t=>Math.hypot(t.x-x,t.y-y)
+  if(next.some(t=>t.name===name&&distance(t)<.08))continue
+  const old=[...remaining].filter(t=>t.name===name&&distance(t)<.38).sort((a,b)=>distance(a)-distance(b))[0]
+  if(!old&&categories[0].score<.51)continue
+  const t=old||newTag(name)
+  remaining.delete(t)
+  t.x=old?x*.78+t.x*.22:x
+  t.y=old?y*.78+t.y*.22:y
+  t.last=now
+  t.hits++
+  next.push(t)
+  if(next.length===3)break
+ }
+ for(const t of remaining){
+  if(now-t.last<410&&next.length<3&&!next.some(n=>n.name===t.name&&n.hits===1))next.push(t)
+  else{t.node.remove();t.dot.remove()}
+ }
+ tracks=next
+ const width=videoEl.clientWidth,height=videoEl.clientHeight,placed=[]
+ for(const t of tracks){
+  const x=t.x*width,y=t.y*height
+  const tw=t.node.offsetWidth,th=t.node.offsetHeight
+  const left=clamp(x-tw/2,6,width-tw-6)
+  const candidates=[y-th-16,y+16,y-th*2-26,y+th+26].map(v=>clamp(v,54,height-th-8))
+  const top=candidates.find(v=>placed.every(p=>Math.abs(p.top-v)>th+4||Math.abs(p.left-left)>tw+4))
+  t.node.style.visibility=t.dot.style.visibility=top==null?'hidden':'visible'
+  if(top==null)continue
+  placed.push({left,top})
+  t.dot.style.transform='translate('+x+'px,'+y+'px)'
+  t.node.style.transform='translate('+left+'px,'+top+'px)'
+ }
+ $('badge').textContent=tracks.length?'실시간 · '+tracks.length+'개':'물건을 비춰 주세요'
+}
+async function startTracking(id){
+ const active=()=>session===id&&mode==='live'
+ document.body.classList.add('scanning')
+ show('closeLive',true)
+ $('badge').textContent='가격표 준비 중…'
+ $('sub').textContent='보통 상태 기준 예상 중고가 · 실거래가 미반영'
+ button('사진으로 자세히 보기')
+ const frame=document.createElement('canvas'),ctx=frame.getContext('2d',{alpha:false})
+ function fallback(err){
+  if(!active())return
+  console.warn(err)
+  endTracking()
+  show('closeLive',true)
+  $('badge').textContent='사진 모드'
+  $('sub').textContent='실시간 분석을 열 수 없어요. 사진으로 확인해 주세요.'
+ }
+ try{
+  const model=await (detectorPromise??=detector().catch(e=>{detectorPromise=null;throw e}))
+  let last=-1
+  function tick(){
+   if(!active())return
+   try{
+    const v=videoEl,sw=v.videoWidth,sh=v.videoHeight
+    if(v.readyState>=2&&sw&&sh&&v.clientWidth&&v.clientHeight&&last!==v.currentTime){
+     last=v.currentTime
+     // Match the exact center crop displayed by object-fit: cover.
+     const ratio=v.clientWidth/v.clientHeight
+     const cw=Math.min(sw,sh*ratio),ch=Math.min(sh,sw/ratio)
+     const w=Math.round(448*Math.min(1,ratio)),h=Math.round(448*Math.min(1,1/ratio))
+     if(frame.width!==w||frame.height!==h){frame.width=w;frame.height=h}
+     ctx.drawImage(v,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,w,h)
+     const now=performance.now()
+     positionTags(model.detectForVideo(frame,now).detections,w,h,now)
+    }
+    liveTimer=setTimeout(tick,85)
+   }catch(e){fallback(e)}
+  }
+  tick()
+ }catch(e){fallback(e)}
+}
