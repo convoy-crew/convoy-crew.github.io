@@ -234,10 +234,44 @@ async function detector(){
  const wasm=await FilesetResolver.forVisionTasks(new URL('vision/wasm',document.baseURI).href)
  return ObjectDetector.createFromOptions(wasm,{
   baseOptions:{modelAssetPath:new URL('vision/detector.tflite',document.baseURI).href},
-  runningMode:'VIDEO',scoreThreshold:.42,maxResults:10,categoryAllowlist:Object.keys(liveNames)
+  runningMode:'VIDEO',scoreThreshold:.32,maxResults:10,categoryAllowlist:Object.keys(liveNames)
  })
 }
+// Alternate wide and central views. Compare detections after mapping back to preview coordinates.
+let evidence=[]
+function overlap(a,b){
+ const dx=Math.max(0,Math.min(a.x+a.w/2,b.x+b.w/2)-Math.max(a.x-a.w/2,b.x-b.w/2))
+ const dy=Math.max(0,Math.min(a.y+a.h/2,b.y+b.h/2)-Math.max(a.y-a.h/2,b.y-b.h/2))
+ return dx*dy/(a.w*a.h+b.w*b.h-dx*dy||1)
+}
+function confirmObjects(found,w,h,zoom,now){
+ const frame=[]
+ for(const {categories,boundingBox:b} of found){
+  if(!b)continue
+  const {categoryName:key,score}=categories[0]
+  if(!liveNames[key]||score<.33||b.width*b.height<w*h*.002)continue
+  const d={key,score,zoom,now,x:(b.originX+b.width/2)/w,y:(b.originY+b.height/2)/h,w:b.width/w,h:b.height/h}
+  if(frame.some(f=>overlap(d,f)>.56))continue
+  frame.push(d)
+ }
+ evidence=evidence.filter(f=>now-f.now<1050).slice(-5)
+ evidence.push({now,frame})
+ const accepted=[]
+ for(const d of frame){
+  const matches=evidence.map(f=>f.frame.find(o=>o.key===d.key&&(overlap(o,d)>.3||
+    (Math.hypot(o.x-d.x,o.y-d.y)<.105&&Math.min(o.w,d.w)>.55*Math.max(o.w,d.w))))).filter(Boolean)
+  const peak=Math.max(...matches.map(o=>o.score))
+  if(d.key==='remote'){
+   // A single confident remote prediction must not eclipse a phone, mouse or keyboard.
+   if(matches.length<3||peak<.62||!matches.some(o=>o.zoom!==zoom&&o.score>=.42))continue
+   if(evidence.slice(-3).some(f=>f.frame.some(o=>['cell phone','mouse','keyboard'].includes(o.key)&&overlap(o,d)>.32&&o.score>.37)))continue
+  }else if(peak<.38||matches.length<(peak>=.5?2:3))continue
+  accepted.push({categories:[{categoryName:d.key,score:d.score}],boundingBox:{originX:(d.x-d.w/2)*w,originY:(d.y-d.h/2)*h,width:d.w*w,height:d.h*h}})
+ }
+ return accepted
+}
 function endTracking(){
+ evidence=[]
  clearTimeout(liveTimer)
  tracks=[]
  $('tracks').replaceChildren()
@@ -266,7 +300,7 @@ function positionTags(found,w,h,now){
   const distance=t=>Math.hypot(t.x-x,t.y-y)
   if(next.some(t=>t.name===name&&distance(t)<.08))continue
   const old=[...remaining].filter(t=>t.name===name&&distance(t)<.38).sort((a,b)=>distance(a)-distance(b))[0]
-  if(!old&&categories[0].score<.51)continue
+  if(next.some(t=>Math.hypot(t.x-x,t.y-y)<.055&&t.name!==name))continue
   const t=old||newTag(name)
   remaining.delete(t)
   t.x=old?x*.78+t.x*.22:x
@@ -277,7 +311,7 @@ function positionTags(found,w,h,now){
   if(next.length===3)break
  }
  for(const t of remaining){
-  if(now-t.last<410&&next.length<3&&!next.some(n=>n.name===t.name&&n.hits===1))next.push(t)
+  if(now-t.last<470&&next.length<3&&!next.some(n=>Math.hypot(n.x-t.x,n.y-t.y)<.07&&n.name!==t.name)&&!next.some(n=>n.name===t.name&&n.hits===1))next.push(t)
   else{t.node.remove();t.dot.remove()}
  }
  tracks=next
@@ -294,7 +328,7 @@ function positionTags(found,w,h,now){
   t.dot.style.transform='translate('+x+'px,'+y+'px)'
   t.node.style.transform='translate('+left+'px,'+top+'px)'
  }
- $('badge').textContent=tracks.length?'실시간 · '+tracks.length+'개':'물건을 비춰 주세요'
+ $('badge').textContent=tracks.length?'실시간 · '+tracks.length+'개':'물건을 중앙에 맞춰 주세요'
 }
 async function startTracking(id){
  const active=()=>session===id&&mode==='live'
@@ -314,7 +348,8 @@ async function startTracking(id){
  }
  try{
   const model=await (detectorPromise??=detector().catch(e=>{detectorPromise=null;throw e}))
-  let last=-1
+  let last=-1,zoom=false
+  const square=document.createElement("canvas"),detail=square.getContext("2d",{alpha:false})
   function tick(){
    if(!active())return
    try{
@@ -328,9 +363,19 @@ async function startTracking(id){
      if(frame.width!==w||frame.height!==h){frame.width=w;frame.height=h}
      ctx.drawImage(v,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,w,h)
      const now=performance.now()
-     positionTags(model.detectForVideo(frame,now).detections,w,h,now)
+     const side=Math.min(w,h),dx=(w-side)/2,dy=(h-side)/2
+     if(zoom){
+      if(square.width!==side)square.width=square.height=side
+      detail.drawImage(frame,-dx,-dy)
+     }
+     const detections=model.detectForVideo(zoom?square:frame,now).detections
+     if(zoom)for(const {boundingBox:b} of detections){
+      b.originX+=dx;b.originY+=dy
+     }
+     positionTags(confirmObjects(detections,w,h,zoom,now),w,h,now)
+     zoom=!zoom
     }
-    liveTimer=setTimeout(tick,85)
+    liveTimer=setTimeout(tick,60)
    }catch(e){fallback(e)}
   }
   tick()
