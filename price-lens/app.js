@@ -3,7 +3,81 @@ const videoEl=$('video'),preview=$('preview'),primary=$('primary'),dialog=docume
 const sample=preview.src
 // Rough illustrative ranges in thousands of KRW, followed by ImageNet class IDs.
 const catalog=[
-['무선 헤드폰',50,120],['스마트폰',100,500,487],['노트북',180,650,620,681],['태블릿',100,400,590],['무선 이어폰',25,100],['스마트워치',50,180,531],['카메라',150,650,759],['즉석 카메라',40,110,732],['모니터',50,200,664,782],['TV',80,400,851],['키보드',10,70,508],['마우스',5,45,673],['스피커',20,150,632],['데스크톱',150,650,527],['프린터',25,130,742],['프로젝터',50,350,745],['마이크',15,100,650],['게임기',80,350],['삼각대',10,60,872],['청소기',25,180,882],['전자레인지',20,70,651],['커피 머신',40,250,550],['세탁기',70,350,897],['냉장고',60,400,760],['선풍기',10,50,545],['토스터',8,40,859],['다리미',5,30,606],['식기세척기',100,400,534],['스탠드 조명',10,60,619,846],['책장',10,70,453],['테이블',20,120,532],['의자',10,90,559,765],['소파',50,300,831],['시계',5,40,409,530,892],['머그컵',2,12,504],['꽃병',5,30,883],['화분',3,30,738],['운동화',20,90,770],['백팩',15,80,414],['핸드백',20,150,748],['지갑',10,70,893],['선글라스',10,80,836,837],['청바지',8,40,608],['자전거',60,350,444,671],['헬멧',15,90,518],['통기타',40,200,402],['일렉 기타',80,350,546],['바이올린',50,250,889],['피아노',100,600,881],['우산',3,15],['여행 가방',20,100],['테니스 라켓',25,130],['스케이트보드',15,80],['공',3,25],['물병',2,15],['와인잔',2,20],['그릇',2,18],['침대',50,300],['리모컨',3,20],['오븐',25,160],['책',2,12],['인형',3,25],['헤어드라이어',10,60],['기타 물건',0,0]]
+['무선 헤드폰',50,120],['스마트폰',100,500,487],['노트북',180,650,620,681],['태블릿',100,400,590],['무선 이어폰',25,100],['스마트워치',50,180,531],['카메라',150,650,759],['즉석 카메라',40,110,732],['모니터',50,200,664,782],['TV',80,400,851],['키보드',10,70,508],['마우스',5,45,673],['스피커',20,150,632],['데스크톱',150,650,527],['프린터',25,130,742],['프로젝터',50,350,745],['마이크',15,100,650],['게임기',80,350],['삼각대',10,60,872],['청소기',25,180,882],['전자레인지',20,70,651],['커피 머신',40,250,550],['세탁기',70,350,897],['냉장고',60,400,760],['선풍기',10,50,545],['토스터',8,40,859],['다리미',5,30,606],['식기세척기',100,400,534],['스탠드 조명',10,60,619,846],['책장',10,70,453],['테이블',20,120,532],['의자',10,90,559,765],['소파',50,300,831],['시계',5,40,409,530,892],['머그컵',2,12,504],['꽃병',5,30,883],['화분',3,30,738],['운동화',20,90,770],['백팩',15,80,414],['핸드백',20,150,748],['지갑',10,70,893],['선글라스',10,80,836,837],['청바지',8,40,608],['자전거',60,350,444,671],['헬멧',15,90,518],['통기타',40,200,402],['일렉 기타',80,350,546],['바이올린',50,250,889],['피아노',100,600,881],['우산',3,15],['여행 가방',20,100],['테니스 라켓',25,130],['스케이트보드',15,80],['공',3,25],['물병',2,15],['와인잔',2,20],['그릇',2,18],['침대',50,300],['리모컨',3,20],['오븐',25,160],['책',2,12],['인형',3,25],['헤어드라이어',10,60,589],
+["자동차", 6500, 23500, 407, 436, 468, 479, 511, 609, 656, 817],
+["오토바이", 800, 4200, 665, 670],
+["트럭", 6000, 18000, 717],
+["벤치", 25, 115],
+["고양이", 0, 0],
+["강아지", 0, 0],
+["넥타이", 3, 19, 457],
+["원반", 2, 12],
+["스키", 60, 320, 795],
+["스노보드", 70, 350],
+["연", 3, 17],
+["야구 방망이", 15, 95],
+["야구 글러브", 20, 140],
+["서핑 보드", 100, 400],
+["포크", 1, 5],
+["칼", 5, 35, 499],
+["숟가락", 1, 5],
+["바나나", 0.5, 1.5, 954],
+["사과", 1, 3, 948],
+["샌드위치", 4, 9],
+["오렌지", 1, 3, 950],
+["브로콜리", 1, 5, 937],
+["당근", 0.5, 1.5],
+["핫도그", 2, 5, 934],
+["피자", 12, 28, 963],
+["도넛", 2, 5],
+["케이크", 15, 45],
+["변기", 50, 150],
+["세면대", 50, 190, 896],
+["가위", 2, 10],
+["칫솔", 1, 5],
+["볼펜", 1, 5, 418],
+["만년필", 15, 85, 563],
+["후드티", 10, 50, 841],
+["드라이버", 2, 12, 784],
+["옷장", 30, 170, 894],
+["양말", 1, 5, 806],
+["책상", 20, 130, 526],
+["주전자", 8, 32, 849, 505],
+["체중계", 5, 35, 778],
+["베개", 5, 25, 721],
+["이불", 10, 60, 750],
+["조이스틱", 10, 60, 613],
+["쌍안경", 15, 85, 447],
+["망치", 3, 15, 587],
+["재봉틀", 40, 180, 786],
+["손전등", 3, 27, 862],
+["쓰레기통", 3, 25, 412],
+["프라이팬", 5, 35, 567, 909],
+["향수", 20, 120, 711],
+["립스틱", 5, 25, 629],
+["라디오", 5, 45, 754],
+["목걸이", 15, 135, 679],
+["아령", 5, 35, 543],
+["필통", 2, 12, 709],
+["외장 하드", 15, 105, 592],
+["양초", 3, 15, 470],
+["바구니", 3, 17, 790],
+["아기 침대", 25, 175, 520],
+["침낭", 10, 90, 797],
+["라이터", 1, 9, 626],
+["휴지", 1, 3, 999],
+["아이스크림", 2, 6, 928],
+["햄버거", 4, 12, 933],
+["딸기", 4, 12, 949],
+["파인애플", 3, 9, 953],
+["피망", 1, 3, 945],
+["레몬", 1, 3, 951],
+["선크림", 5, 25, 838],
+["장갑", 3, 27, 658],
+["가디건", 10, 60, 474],
+["자물쇠", 2, 14, 695],
+["냄비", 8, 42, 521],
+["빗자루", 2, 12, 462]]
 let network,mode='home',session=0
 function amount([,low,high]){
  return fmt((low+high)*500)+'원'
@@ -127,7 +201,18 @@ async function analyze(canvas){
  $('title').textContent='물건을 살펴보고 있어요'
  $('sub').textContent='첫 분석은 모델을 불러오느라 조금 더 걸릴 수 있어요.'
  let ranked=[],failed=false
- try{ranked=await classify(canvas)}catch(e){failed=true;console.error(e)}
+ try{
+  if(!window.offline)await loadExtras()
+  const sceneScores=inspectScene(canvas)
+  const scene=sceneChoice(sceneScores)
+  if(scene&&scene.p>=.48&&!sensitive.has(catalog[scene.i][0]))ranked=[scene]
+  else{
+   ranked=await classify(canvas)
+   if(scene&&ranked[0]?.i===scene.i)ranked[0].p=Math.min(1,ranked[0].p+scene.p*.65)
+   if(sceneScores.length&&ranked[0]&&sensitive.has(catalog[ranked[0].i][0])&&
+      scene?.i!==ranked[0].i&&!(catalog[ranked[0].i][0]==='스마트폰'&&phoneEvidence(sceneScores)))ranked=[]
+  }
+ }catch(e){failed=true;console.error(e)}
  if(session===id)result(ranked,failed)
 }
 function result(ranked,failed){
@@ -151,7 +236,7 @@ function info(title,lines){
  ;[title,...lines].forEach((line,i)=>{const node=document.createElement(i?'p':'h2');node.textContent=line;article.append(node)})
  dialog.showModal()
 }
-$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['사람의 금액은 재미로 뽑는 무작위 숫자예요. 금액을 누르면 다시 뽑을 수 있어요.','물건은 품목별 예시 가격의 중간값을 표시해요. 실거래가와 다를 수 있고, 인식이 어려우면 ???가 떠요.','분석 기록은 남기지 않아요. 원하는 사진만 직접 저장하거나 공유할 수 있어요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
+$('helpBtn').onclick=()=>info('얼마렌즈 사용법',['사람과 반려동물의 금액은 재미로 뽑는 무작위 숫자예요. 금액을 누르면 다시 뽑을 수 있어요.','물건과 음식은 품목별 예시 가격의 중간값을 표시해요. 실거래가와 다를 수 있고, 인식이 어려우면 ???가 떠요.','분석 기록은 남기지 않아요. 원하는 사진만 직접 저장하거나 공유할 수 있어요.','예시 사진 © C D-X / Unsplash · MobileNet · MediaPipe EfficientDet Lite0'])
 primary.onclick=()=>{
  if(mode==='done'){home();return}
  if(mode==='live'){
@@ -176,6 +261,37 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 // Live detection uses the same "보통" ranges as the photo estimator.
 const liveNames={
  person:'사람',
+ 'car':'자동차',
+ 'motorcycle':'오토바이',
+ 'truck':'트럭',
+ 'bench':'벤치',
+ 'cat':'고양이',
+ 'dog':'강아지',
+ 'tie':'넥타이',
+ 'frisbee':'원반',
+ 'skis':'스키',
+ 'snowboard':'스노보드',
+ 'kite':'연',
+ 'baseball bat':'야구 방망이',
+ 'baseball glove':'야구 글러브',
+ 'surfboard':'서핑 보드',
+ 'fork':'포크',
+ 'knife':'칼',
+ 'spoon':'숟가락',
+ 'banana':'바나나',
+ 'apple':'사과',
+ 'sandwich':'샌드위치',
+ 'orange':'오렌지',
+ 'broccoli':'브로콜리',
+ 'carrot':'당근',
+ 'hot dog':'핫도그',
+ 'pizza':'피자',
+ 'donut':'도넛',
+ 'cake':'케이크',
+ 'toilet':'변기',
+ 'sink':'세면대',
+ 'scissors':'가위',
+ 'toothbrush':'칫솔',
  bicycle:'자전거',backpack:'백팩',umbrella:'우산',handbag:'핸드백',suitcase:'여행 가방',
  'sports ball':'공',skateboard:'스케이트보드','tennis racket':'테니스 라켓',
  bottle:'물병','wine glass':'와인잔',cup:'머그컵',bowl:'그릇',chair:'의자',couch:'소파',
@@ -191,7 +307,7 @@ async function detector(){
  const wasm=await FilesetResolver.forVisionTasks(new URL('vision/wasm',document.baseURI).href)
  return ObjectDetector.createFromOptions(wasm,{
   baseOptions:{modelAssetPath:new URL('vision/detector.tflite',document.baseURI).href},
-  runningMode:'VIDEO',scoreThreshold:.32,maxResults:10,categoryAllowlist:Object.keys(liveNames)
+  runningMode:'VIDEO',scoreThreshold:.26,maxResults:14,categoryAllowlist:Object.keys(liveNames)
  })
 }
 // Alternate wide and central views. Compare detections after mapping back to preview coordinates.
@@ -206,9 +322,9 @@ function confirmObjects(found,w,h,zoom,now){
  for(const {categories,boundingBox:b} of found){
   if(!b)continue
   const {categoryName:key,score}=categories[0]
-  if(!liveNames[key]||score<.33||b.width*b.height<w*h*.002)continue
+  if(!liveNames[key]||score<.27||b.width*b.height<w*h*.002)continue
   const d={key,score,zoom,now,x:(b.originX+b.width/2)/w,y:(b.originY+b.height/2)/h,w:b.width/w,h:b.height/h}
-  if(frame.some(f=>overlap(d,f)>.56))continue
+  if(frame.some(f=>overlap(d,f)>.62))continue
   frame.push(d)
  }
  evidence=evidence.filter(f=>now-f.now<1050).slice(-5)
@@ -219,17 +335,23 @@ function confirmObjects(found,w,h,zoom,now){
     (Math.hypot(o.x-d.x,o.y-d.y)<.105&&Math.min(o.w,d.w)>.55*Math.max(o.w,d.w))))).filter(Boolean)
   const peak=Math.max(...matches.map(o=>o.score))
   if(d.key==='person'){
-   if(matches.length<2||peak<.56)continue
+   if(matches.length<2||peak<.46)continue
   }else if(d.key==='remote'){
    // A single confident remote prediction must not eclipse a phone, mouse or keyboard.
    if(matches.length<3||peak<.62||!matches.some(o=>o.zoom!==zoom&&o.score>=.42))continue
    if(evidence.slice(-3).some(f=>f.frame.some(o=>['cell phone','mouse','keyboard'].includes(o.key)&&overlap(o,d)>.32&&o.score>.37)))continue
-  }else if(peak<.38||matches.length<(peak>=.5?2:3))continue
-  accepted.push({categories:[{categoryName:d.key,score:d.score}],boundingBox:{originX:(d.x-d.w/2)*w,originY:(d.y-d.h/2)*h,width:d.w*w,height:d.h*h}})
+  }else{
+   const consistent=matches.length>=3&&matches.some(o=>o.zoom!==zoom)
+   if(peak<(consistent ? .30 : .38)||matches.length<(peak>=.48?2:3))continue
+  }
+  const distance=Math.hypot(d.x-.5,d.y-.5)
+  const priority=peak-.85*distance+(d.key==='person' ? .09:0)
+  accepted.push({priority,categories:[{categoryName:d.key,score:d.score}],boundingBox:{originX:(d.x-d.w/2)*w,originY:(d.y-d.h/2)*h,width:d.w*w,height:d.h*h}})
  }
- return accepted.sort((a,b)=>Number(b.categories[0].categoryName==="person")-Number(a.categories[0].categoryName==="person"))
+ return accepted.sort((a,b)=>b.priority-a.priority)
 }
 function endTracking(){
+ resetExtras()
  evidence=[]
  clearTimeout(liveTimer)
  tracks=[]
@@ -245,11 +367,12 @@ $('closeLive').onclick=()=>home()
 // Do not price lookalike handheld objects using a detector label alone.
 const sensitive=new Map([['리모컨',761],['스마트폰',487]])
 let checking=false
+const playful=name=>['사람','고양이','강아지'].includes(name)
 function paintTag(t){
  const label=!sensitive.has(t.name)||t.verified?t.name:null
  t.label=label
  t.node.classList.toggle('uncertain',!label)
- if(t.name==='사람'){
+ if(playful(t.name)){
   t.randomPrice??=pickPrice()
   t.node.textContent=fmt(t.randomPrice)+'원'
   t.node.setAttribute('aria-label',t.node.textContent+' 다시 뽑기')
@@ -258,7 +381,7 @@ function paintTag(t){
  }
 }
 function newTag(name){
- const person=name==='사람'
+ const person=playful(name)
  const node=document.createElement(person?'button':'div')
  node.className=person?'priceTag joke':'priceTag'
  const dot=document.createElement('span')
@@ -293,6 +416,10 @@ async function verifyHandheld(frame,now){
  const id=session,x=t.x,y=t.y
  let agrees=false
  try{
+  const scene=inspectScene(c)
+  if(t.name==='스마트폰'&&phoneEvidence(scene)){
+   agrees=true
+  }else{
   const {model}=await load()
   if(id!==session||!tracks.includes(t))return
   agrees=tf.tidy(()=>{
@@ -304,6 +431,7 @@ async function verifyHandheld(frame,now){
       Math.max(scores[487],scores[590],scores[605])===best)return true
    return scores[i]>=.25&&scores[i]===best
   })
+  }
  }catch{
   // A missing secondary model must never count as confirmation.
   t.checked=performance.now()+5000
@@ -315,14 +443,17 @@ async function verifyHandheld(frame,now){
 }
 function positionTags(found,w,h,now){
  const remaining=new Set(tracks),next=[]
- for(const {categories,boundingBox:b} of found){
-  const name=liveNames[categories[0].categoryName]
+ for(const foundItem of found){
+  const {categories,boundingBox:b}=foundItem
+  const name=foundItem.estimated||liveNames[categories[0].categoryName]
   if(!name||!b)continue
   const x=clamp((b.originX+b.width/2)/w,0,1),y=clamp((b.originY+b.height/2)/h,0,1)
   const distance=t=>Math.hypot(t.x-x,t.y-y)
   if(next.some(t=>t.name===name&&distance(t)<.08))continue
   const old=[...remaining].filter(t=>t.name===name&&distance(t)<(sensitive.has(name) ? .14 : .38)).sort((a,b)=>distance(a)-distance(b))[0]
-  if(name!=='사람'&&next.some(t=>Math.hypot(t.x-x,t.y-y)<.055&&t.name!==name))continue
+  // A hand-held item and the person holding it may have the same centre.
+  if(next.some(t=>Math.hypot(t.x-x,t.y-y)<.055&&t.name!==name&&
+   Math.min(t.box.width*t.box.height,b.width*b.height)>.46*Math.max(t.box.width*t.box.height,b.width*b.height)))continue
   const t=old||newTag(name)
   remaining.delete(t)
   t.x=old?x*.78+t.x*.22:x
@@ -334,7 +465,7 @@ function positionTags(found,w,h,now){
   if(next.length===3)break
  }
  for(const t of remaining){
-  if(now-t.last<470&&next.length<3&&!next.some(n=>Math.hypot(n.x-t.x,n.y-t.y)<.07&&n.name!==t.name)&&!next.some(n=>n.name===t.name&&n.hits===1))next.push(t)
+  if(now-t.last<470&&next.length<3&&!next.some(n=>Math.hypot(n.x-t.x,n.y-t.y)<.07&&n.name!==t.name&&Math.min(n.box.width*n.box.height,t.box.width*t.box.height)>.46*Math.max(n.box.width*n.box.height,t.box.width*t.box.height))&&!next.some(n=>n.name===t.name&&n.hits===1))next.push(t)
   else{t.node.remove();t.dot.remove()}
  }
  tracks=next
@@ -359,6 +490,90 @@ function positionTags(found,w,h,now){
  show('badge',false)
  show('unknown',placed.length===0)
 }
+// Additional models are local and optional. Do not block the first live frame on their download.
+let extrasPromise,sceneModel,faceModel
+function loadExtras(){
+ if(window.offline)return Promise.resolve()
+ return extrasPromise??=(async()=>{
+  const {FilesetResolver,ImageClassifier,FaceDetector}=await import('./vision/vision_bundle.mjs')
+  const wasm=await FilesetResolver.forVisionTasks(new URL('vision/wasm',document.baseURI).href)
+  const options=file=>({modelAssetPath:new URL('vision/'+file+'.tflite',document.baseURI).href})
+  try{faceModel=await FaceDetector.createFromOptions(wasm,{baseOptions:options('face'),minDetectionConfidence:.67})}catch(e){console.warn(e)}
+  try{sceneModel=await ImageClassifier.createFromOptions(wasm,{baseOptions:options('classifier'),maxResults:10})}catch(e){console.warn(e)}
+ })().catch(e=>{extrasPromise=null;console.warn(e)})
+}
+const byIndex=new Map()
+for(const [i,row] of catalog.entries())for(const index of row.slice(3))byIndex.set(index,i)
+const groupIds={
+ '머그컵':[968,967],'시계':[826],'침대':[564],'공':[429,430,574,722,768,805,852,890],
+ '와인잔':[572],'그릇':[659,809],'물병':[898],'인형':[850],'테니스 라켓':[752],
+ '우산':[879],'오븐':[766,827],'책':[917],'운동화':[630,774]
+}
+for(const [name,ids] of Object.entries(groupIds)){
+ const i=catalog.findIndex(row=>row[0]===name)
+ if(i>=0)for(const index of ids)byIndex.set(index,i)
+}
+function inspectScene(c){
+ if(!sceneModel)return []
+ try{return sceneModel.classify(c).classifications[0].categories}
+ catch(e){console.warn(e);sceneModel=null;return []}
+}
+function sceneChoice(scores){
+ if(!scores.length)return
+ const i=byIndex.get(scores[0].index)
+ if(i===undefined)return
+ const p=scores.reduce((n,s)=>n+(byIndex.get(s.index)===i?s.score:0),0)
+ const rival=scores.find(s=>byIndex.get(s.index)!==i)?.score||0
+ if(p<.28||p-rival<.10)return
+ return {i,p}
+}
+function phoneEvidence(scores){
+ const score=id=>scores.find(c=>c.index===id)?.score||0
+ const mobile=score(487)+score(590)+score(605)
+ return mobile>=.33&&score(761)<.30&&(score(487)>=.035||mobile>=.48)
+}
+const detailView=document.createElement('canvas')
+detailView.width=detailView.height=224
+let lastFace,lastDetail,lastChoice,centred,faces
+function resetExtras(){
+ lastFace=lastDetail=-Infinity
+ lastChoice=centred=null
+ faces=[]
+}
+resetExtras()
+function supplement(ready,frame,now,zoom){
+ const w=frame.width,h=frame.height
+ if(ready.some(d=>d.categories[0].categoryName==='person')){
+  faces=[];lastFace=now
+ }else if(faceModel&&now-lastFace>=280){
+  lastFace=now
+  try{faces=faceModel.detect(frame).detections.slice(0,3)}
+  catch(e){console.warn(e);faceModel=null;faces=[]}
+ }
+ for(const face of faces){
+  if(!face.boundingBox)continue
+  ready.unshift({categories:[{categoryName:'person',score:1}],boundingBox:face.boundingBox})
+ }
+ const occupied=ready.some(({boundingBox:b})=>Math.abs((b.originX+b.width/2)/w-.5)<.24&&Math.abs((b.originY+b.height/2)/h-.5)<.24)
+ if(occupied||faces.length){centred=lastChoice=null;return}
+ if(!sceneModel)return
+ if(now-lastDetail>=270){
+  const side=Math.min(w,h)*(lastChoice?.tight ? .98 : .82)
+  const ctx=detailView.getContext('2d')
+  ctx.drawImage(frame,(w-side)/2,(h-side)/2,side,side,0,0,224,224)
+  const choice=sceneChoice(inspectScene(detailView))
+  const name=choice&&catalog[choice.i][0]
+  const match=name&&lastChoice?.name===name&&now-lastDetail<1100
+  if(match&&!sensitive.has(name)){
+   centred={estimated:name,categories:[{categoryName:'center',score:choice.p}],boundingBox:{
+    originX:(w-side)/2,originY:(h-side)/2,width:side,height:side}}
+  }else centred=null
+  lastChoice={name,tight:!lastChoice?.tight}
+  lastDetail=now
+ }
+ if(centred)ready.push(centred)
+}
+
 async function startTracking(id){
  const active=()=>session===id&&mode==='live'
  document.body.classList.add('scanning')
@@ -366,7 +581,7 @@ async function startTracking(id){
  show('snap',true)
  show('closeLive',true)
  $('badge').textContent='가격표 준비 중…'
- $('sub').textContent='몸값은 장난용 랜덤 · 물건 가격은 추정치'
+ $('sub').textContent='사람·반려동물은 랜덤 · 물건은 추정가'
  button('물건 분석')
  const frame=document.createElement('canvas'),ctx=frame.getContext('2d',{alpha:false})
  function fallback(err){
@@ -379,6 +594,8 @@ async function startTracking(id){
  }
  try{
   const model=await (detectorPromise??=detector().catch(e=>{detectorPromise=null;throw e}))
+  if(!active())return
+  loadExtras()
   let last=-1,zoom=false
   const square=document.createElement("canvas"),detail=square.getContext("2d",{alpha:false})
   function tick(){
@@ -412,6 +629,7 @@ async function startTracking(id){
        Math.abs(o.x-(b.originX+b.width/2)/w)<.16&&Math.abs(o.y-(b.originY+b.height/2)/h)<.23)
       if(recent)d.boundingBox={originX:(recent.x-recent.w/2)*w,originY:(recent.y-recent.h/2)*h,width:recent.w*w,height:recent.h*h}
      }
+     supplement(ready,frame,now,zoom)
      positionTags(ready,w,h,now)
      verifyHandheld(frame,now)
      zoom=!zoom

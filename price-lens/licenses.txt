@@ -204,3 +204,4 @@ Photo by C D-X on Unsplash https://unsplash.com/photos/oBI4NBP2Lhg (Unsplash Lic
    See the License for the specific language governing permissions and
    limitations under the License.
 MediaPipe Tasks Vision 0.10.14 and EfficientDet Lite0 int8, Google LLC, Apache License 2.0
+MediaPipe EfficientNet Lite0 int8 and BlazeFace short range float16, Google LLC, Apache License 2.0
